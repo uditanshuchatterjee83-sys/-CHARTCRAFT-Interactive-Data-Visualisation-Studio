@@ -10,8 +10,9 @@ CHARTCRAFT is a browser-based interactive data visualisation studio for transfor
 
 ## Key Features
 
-- **Interactive Spreadsheet Data Editor**: Add, edit, and delete rows and columns inline; rename column headers; toggle columns between `Text/Category` and `Number`; and clear or reset datasets at any time.
-- **Intelligent Data Validation**: Distinguishes missing cells from `0`, flags non-numeric text inside numerical columns, detects duplicate or empty categories, and enforces chart-specific requirements (such as non-negative values and a positive total for Pie Charts).
+- **Clean Fresh-Start Experience**: Every new visitor starts with an untouched Dashboard and a blank, ready-to-type Studio canvas (no pre-loaded clutter), while returning users with unsaved edits get an optional, dismissible **Resume Draft** prompt.
+- **Interactive Spreadsheet Data Editor**: Add, edit, and delete rows and columns inline; rename column headers; toggle columns between `Text/Category` and `Number`; and clear or load sample data on demand.
+- **Intelligent Data Validation**: Ignores untouched blank rows, distinguishes missing cells from `0`, flags non-numeric text inside numerical columns, detects duplicate or empty categories, and enforces chart-specific requirements (such as non-negative values and a positive total for Pie Charts).
 - **Client-Side CSV Import**: Drag-and-drop or browse local `.csv` files parsed in-browser with PapaParse, supporting automatic header detection, quoted values, ragged rows, and a downloadable sample CSV template.
 - **Dynamic Chart Generation (Recharts)**:
   - **Bar Charts**: Vertical and horizontal orientations, multi-series support, adjustable bar thickness and corner radius, grid toggles, value labels, and interactive tooltips.
@@ -19,7 +20,7 @@ CHARTCRAFT is a browser-based interactive data visualisation studio for transfor
   - **Pie & Donut Charts**: Percentage, raw value, or combined segment labels, adjustable inner cutout radius, and per-segment colour customisation.
 - **Real-Time Customisation Studio**: Instantly edit chart titles (font size, weight, alignment, colour), X/Y axes (visibility, labels, typography, grid lines), legends (top/bottom/left/right placement, font styling, custom label overrides), canvas backgrounds, six built-in colour palettes, and active column mappings.
 - **High-Resolution Image Export**: Download clean 2× PNG or JPEG chart images directly from the rendered canvas (including title and legend, without UI chrome) or inspect charts in fullscreen preview mode.
-- **Local Project Management**: Save, update, duplicate, rename, search, filter, and delete projects in browser `LocalStorage`, with automatic restoration of the last working session, corruption recovery, and quota error handling.
+- **Local Project Management**: Save, update, duplicate, rename, search, filter, and delete projects in browser `LocalStorage`, with opt-in draft recovery for edited sessions, corruption recovery, and quota error handling.
 - **Built-In Sample Datasets**: Includes five local demonstration datasets (*Monthly Sales Performance*, *Student Academic Results*, *Annual Company Revenue*, *Product Category Distribution*, and *Monthly Website Visitors*).
 - **Responsive Design & Theme Support**: Adaptive three-panel desktop studio, tabbed tablet/mobile workspace, keyboard-accessible controls, and light/dark theme switching.
 

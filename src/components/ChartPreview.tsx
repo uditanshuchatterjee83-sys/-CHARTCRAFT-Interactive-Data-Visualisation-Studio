@@ -4,8 +4,8 @@ import {
   BarChart3,
   Maximize2,
   Minimize2,
-  Plus,
   RotateCcw,
+  Sparkles,
   Upload,
 } from 'lucide-react';
 import { BarChartView } from '../charts/BarChartView';
@@ -28,7 +28,7 @@ interface ChartPreviewProps {
   config: ChartConfig;
   validation: DatasetValidationResult;
   processedChart: ProcessedChartResult;
-  onAddRow: () => void;
+  onLoadStarterSample: () => void;
   onOpenCSVImport: () => void;
   onRequestResetSettings: () => void;
   onExportSuccess: (format: ExportFormat) => void;
@@ -47,7 +47,7 @@ export const ChartPreview: React.FC<ChartPreviewProps> = ({
   config,
   validation,
   processedChart,
-  onAddRow,
+  onLoadStarterSample,
   onOpenCSVImport,
   onRequestResetSettings,
   onExportSuccess,
@@ -218,19 +218,19 @@ export const ChartPreview: React.FC<ChartPreviewProps> = ({
             <>
               <button
                 type="button"
-                onClick={onAddRow}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Data Row</span>
-              </button>
-              <button
-                type="button"
                 onClick={onOpenCSVImport}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>Import CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={onLoadStarterSample}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Try Sample Data</span>
               </button>
             </>
           }

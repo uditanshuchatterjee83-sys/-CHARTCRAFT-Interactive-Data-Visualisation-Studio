@@ -231,10 +231,7 @@ export const StudioWorkspace: React.FC<StudioWorkspaceProps> = ({
             config={chartConfig}
             validation={validation}
             processedChart={processedChart}
-            onAddRow={() => {
-              onAddRow();
-              setMobilePanel('data');
-            }}
+            onLoadStarterSample={onResetSampleDataset}
             onOpenCSVImport={onOpenCSVImport}
             onRequestResetSettings={onRequestResetSettings}
             onExportSuccess={onExportSuccess}

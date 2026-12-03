@@ -122,8 +122,16 @@ export function validateDatasetForChart(
   const duplicateCategoriesSet = new Set<string>();
 
   // Validate ALL numerical columns in the table for non-numeric corruption,
-  // and check active columns specifically for chart-specific rules
+  // and check active columns specifically for chart-specific rules.
+  // Completely empty rows (all cells blank) are treated as untouched spreadsheet rows.
   dataset.rows.forEach((row, rowIndex) => {
+    const rowHasAnyContent = dataset.columns.some(
+      (col) => (row.values[col.id] ?? '').trim() !== ''
+    );
+    if (!rowHasAnyContent) {
+      return;
+    }
+
     // 1. Category check
     if (categoryCol) {
       const catRaw = (row.values[categoryCol.id] ?? '').trim();

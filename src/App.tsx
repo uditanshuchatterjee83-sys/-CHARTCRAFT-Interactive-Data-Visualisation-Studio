@@ -65,8 +65,17 @@ export default function App() {
   // --- Save / Rename Project Handlers ---
 
   const handleOpenSaveModal = useCallback(() => {
+    if (chartState.validation.isEmptyDataset) {
+      setCurrentView('studio');
+      pushToast(
+        'info',
+        'Add data before saving',
+        'Enter values in the Data Editor or import a CSV file to save a project.'
+      );
+      return;
+    }
     setSaveModalState({ isOpen: true, mode: 'save' });
-  }, []);
+  }, [chartState.validation.isEmptyDataset, pushToast]);
 
   const handleOpenRenameModal = useCallback((project: SavedProject) => {
     setSaveModalState({
@@ -126,6 +135,17 @@ export default function App() {
     chartState.createNewWorkspace();
     setCurrentView('studio');
   }, [chartState]);
+
+  const handleResumeDraft = useCallback(() => {
+    chartState.resumeDraft();
+    setCurrentView('studio');
+    pushToast('info', 'Draft restored', 'Resumed your last unsaved local session.');
+  }, [chartState, pushToast]);
+
+  const handleDismissDraft = useCallback(() => {
+    chartState.dismissDraft();
+    pushToast('info', 'Unsaved draft discarded');
+  }, [chartState, pushToast]);
 
   const handleOpenProject = useCallback(
     (project: SavedProject) => {
@@ -286,10 +306,12 @@ export default function App() {
           <Dashboard
             projects={projectStorage.projects}
             activeProjectId={chartState.activeProjectId}
+            recoverableDraft={chartState.recoverableDraft}
             onCreateNew={handleCreateNewChart}
+            onResumeDraft={handleResumeDraft}
+            onDismissDraft={handleDismissDraft}
             onOpenCSVImport={() => setCsvModalOpen(true)}
             onOpenProjectsView={() => setCurrentView('projects')}
-            onOpenStudio={() => setCurrentView('studio')}
             onOpenProject={handleOpenProject}
             onRenameProject={handleOpenRenameModal}
             onDeleteProject={handleRequestDeleteProject}

@@ -127,6 +127,11 @@ export function processDatasetForChart(
   // Bar & Line processing
   const rows: ProcessedChartRow[] = sourceRows
     .map((row, index) => {
+      const rowHasAnyContent = dataset.columns.some(
+        (col) => (row.values[col.id] ?? '').trim() !== ''
+      );
+      if (!rowHasAnyContent) return null;
+
       const rawLabel = (row.values[categoryCol.id] ?? '').trim();
       const entry: ProcessedChartRow = {
         __rowId: row.id,

@@ -3,7 +3,8 @@ import { Dataset } from '../types/dataset';
 import { SavedProject } from '../types/project';
 
 const PROJECTS_STORAGE_KEY = 'chartcraft_projects_v1';
-const LAST_SESSION_STORAGE_KEY = 'chartcraft_last_session_v1';
+const LAST_SESSION_STORAGE_KEY = 'chartcraft_draft_session_v2';
+const LEGACY_SESSION_STORAGE_KEY = 'chartcraft_last_session_v1';
 const THEME_STORAGE_KEY = 'chartcraft_theme_v1';
 
 export interface StorageOperationResult<T = void> {
@@ -190,9 +191,20 @@ export function clearAllSavedProjects(): StorageOperationResult {
   }
 }
 
+function datasetHasUserData(dataset: Dataset): boolean {
+  return dataset.rows.some((row) =>
+    dataset.columns.some((col) => (row.values[col.id] ?? '').trim() !== '')
+  );
+}
+
 export function loadLastWorkingSession(): LastWorkingSession | null {
   if (!isLocalStorageAvailable()) return null;
   try {
+    // Clean up legacy auto-saved session key from older builds so fresh visits start clean
+    if (window.localStorage.getItem(LEGACY_SESSION_STORAGE_KEY) !== null) {
+      window.localStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
+    }
+
     const raw = window.localStorage.getItem(LAST_SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
@@ -202,6 +214,7 @@ export function loadLastWorkingSession(): LastWorkingSession | null {
       typeof parsed.projectName === 'string' &&
       isValidChartType(parsed.chartType) &&
       isValidDataset(parsed.dataset) &&
+      datasetHasUserData(parsed.dataset) &&
       parsed.chartConfig &&
       typeof parsed.chartConfig === 'object'
     ) {
@@ -231,6 +244,16 @@ export function saveLastWorkingSession(session: LastWorkingSession): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+export function clearLastWorkingSession(): void {
+  if (!isLocalStorageAvailable()) return;
+  try {
+    window.localStorage.removeItem(LAST_SESSION_STORAGE_KEY);
+    window.localStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore cleanup errors
   }
 }
 

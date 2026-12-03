@@ -10,9 +10,28 @@ import { SavedProject } from '../types/project';
 import { processDatasetForChart } from '../utils/dataProcessing';
 import { validateDatasetForChart } from '../utils/dataValidation';
 import {
+  clearLastWorkingSession,
+  LastWorkingSession,
   loadLastWorkingSession,
   saveLastWorkingSession,
 } from '../utils/storageManager';
+
+export function createBlankDataset(): Dataset {
+  const catId = 'col_cat';
+  const valId = 'col_val';
+  return {
+    columns: [
+      { id: catId, name: 'Category', type: 'category' },
+      { id: valId, name: 'Value', type: 'number' },
+    ],
+    rows: [
+      { id: 'row_blank_1', values: { [catId]: '', [valId]: '' } },
+      { id: 'row_blank_2', values: { [catId]: '', [valId]: '' } },
+      { id: 'row_blank_3', values: { [catId]: '', [valId]: '' } },
+      { id: 'row_blank_4', values: { [catId]: '', [valId]: '' } },
+    ],
+  };
+}
 
 export function createDefaultChartConfig(
   dataset: Dataset,
@@ -28,7 +47,7 @@ export function createDefaultChartConfig(
     pieValueColumnId: numericCols[0]?.id ?? '',
 
     showTitle: true,
-    title: 'Quarterly Performance Overview',
+    title: '',
     titleFontSize: 20,
     titleAlign: 'left',
     titleColor: '#0F172A',
@@ -127,55 +146,57 @@ function generateId(prefix: string): string {
 }
 
 export function useChartState() {
-  const initialSession = useMemo(() => loadLastWorkingSession(), []);
+  const [recoverableDraft, setRecoverableDraft] =
+    useState<LastWorkingSession | null>(() => loadLastWorkingSession());
 
-  const [activeProjectId, setActiveProjectId] = useState<string | null>(
-    initialSession?.activeProjectId ?? null
-  );
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [projectName, setProjectName] = useState<string>(
-    initialSession?.projectName ?? 'Untitled Visualisation'
+    'Untitled Visualisation'
   );
-  const [dataset, setDataset] = useState<Dataset>(() =>
-    initialSession?.dataset
-      ? cloneDataset(initialSession.dataset)
-      : cloneDataset(INITIAL_STARTER_DATASET)
-  );
-  const [chartType, setChartType] = useState<ChartType>(
-    initialSession?.chartType ?? 'bar'
-  );
+  const [dataset, setDataset] = useState<Dataset>(() => createBlankDataset());
+  const [chartType, setChartType] = useState<ChartType>('bar');
   const [chartConfig, setChartConfig] = useState<ChartConfig>(() =>
-    initialSession?.chartConfig
-      ? mergeConfigWithDefaults(
-          initialSession.dataset,
-          initialSession.chartConfig
-        )
-      : createDefaultChartConfig(INITIAL_STARTER_DATASET, {
-          title: 'Monthly Category Overview',
-        })
+    createDefaultChartConfig(createBlankDataset(), {
+      title: '',
+    })
   );
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
-
-  // Persist last working session to LocalStorage (debounced gently to avoid thrashing)
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      saveLastWorkingSession({
-        activeProjectId,
-        projectName,
-        dataset,
-        chartType,
-        chartConfig,
-        updatedAt: new Date().toISOString(),
-      });
-    }, 350);
-
-    return () => window.clearTimeout(timer);
-  }, [activeProjectId, projectName, dataset, chartType, chartConfig]);
 
   // Validation and processed chart data are derived cleanly via useMemo
   const validation = useMemo(
     () => validateDatasetForChart(dataset, chartType, chartConfig),
     [dataset, chartType, chartConfig]
   );
+
+  // Only persist a draft to LocalStorage after the user actually enters/modifies data
+  useEffect(() => {
+    if (!hasUnsavedChanges || validation.isEmptyDataset) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      const nextDraft: LastWorkingSession = {
+        activeProjectId,
+        projectName,
+        dataset,
+        chartType,
+        chartConfig,
+        updatedAt: new Date().toISOString(),
+      };
+      saveLastWorkingSession(nextDraft);
+      setRecoverableDraft(nextDraft);
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    hasUnsavedChanges,
+    validation.isEmptyDataset,
+    activeProjectId,
+    projectName,
+    dataset,
+    chartType,
+    chartConfig,
+  ]);
 
   const processedChart = useMemo(
     () => processDatasetForChart(dataset, chartType, chartConfig, validation),
@@ -314,16 +335,12 @@ export function useChartState() {
   }, []);
 
   const clearDataset = useCallback(() => {
-    const emptyDataset: Dataset = {
-      columns: [
-        { id: generateId('col'), name: 'Category', type: 'category' },
-        { id: generateId('col'), name: 'Value', type: 'number' },
-      ],
-      rows: [],
-    };
-    setDataset(emptyDataset);
-    setChartConfig((prevCfg) => reconcileConfigWithDataset(emptyDataset, prevCfg));
-    setHasUnsavedChanges(true);
+    const blankDataset = createBlankDataset();
+    setDataset(blankDataset);
+    setChartConfig((prevCfg) => reconcileConfigWithDataset(blankDataset, prevCfg));
+    setHasUnsavedChanges(false);
+    clearLastWorkingSession();
+    setRecoverableDraft(null);
   }, []);
 
   const resetToStarterDataset = useCallback(() => {
@@ -332,6 +349,7 @@ export function useChartState() {
     setChartConfig((prevCfg) =>
       reconcileConfigWithDataset(starter, {
         ...prevCfg,
+        title: prevCfg.title || 'Monthly Category Overview',
         categoryColumnId: starter.columns[0].id,
         seriesColumnIds: [starter.columns[1].id],
         pieValueColumnId: starter.columns[1].id,
@@ -350,19 +368,37 @@ export function useChartState() {
   // --- High-level Workspace Loaders ---
 
   const createNewWorkspace = useCallback(() => {
-    const starter = cloneDataset(INITIAL_STARTER_DATASET);
+    const blank = createBlankDataset();
     setActiveProjectId(null);
     setProjectName('Untitled Visualisation');
-    setDataset(starter);
+    setDataset(blank);
     setChartType('bar');
     setChartConfig(
-      createDefaultChartConfig(starter, {
-        title: 'Monthly Category Overview',
+      createDefaultChartConfig(blank, {
+        title: '',
         xAxisTitle: 'Category',
         yAxisTitle: 'Value',
       })
     );
     setHasUnsavedChanges(false);
+    clearLastWorkingSession();
+    setRecoverableDraft(null);
+  }, []);
+
+  const resumeDraft = useCallback(() => {
+    if (!recoverableDraft) return;
+    const cloned = cloneDataset(recoverableDraft.dataset);
+    setActiveProjectId(recoverableDraft.activeProjectId);
+    setProjectName(recoverableDraft.projectName);
+    setDataset(cloned);
+    setChartType(recoverableDraft.chartType);
+    setChartConfig(mergeConfigWithDefaults(cloned, recoverableDraft.chartConfig));
+    setHasUnsavedChanges(true);
+  }, [recoverableDraft]);
+
+  const dismissDraft = useCallback(() => {
+    clearLastWorkingSession();
+    setRecoverableDraft(null);
   }, []);
 
   const loadSampleDataset = useCallback((sample: SampleDatasetDefinition) => {
@@ -426,6 +462,8 @@ export function useChartState() {
     setActiveProjectId(projectId);
     setProjectName(name);
     setHasUnsavedChanges(false);
+    clearLastWorkingSession();
+    setRecoverableDraft(null);
   }, []);
 
   return {
@@ -435,6 +473,7 @@ export function useChartState() {
     chartType,
     chartConfig,
     hasUnsavedChanges,
+    recoverableDraft,
     validation,
     processedChart,
     setChartType: handleSetChartType,
@@ -451,6 +490,8 @@ export function useChartState() {
     resetToStarterDataset,
     resetChartSettings,
     createNewWorkspace,
+    resumeDraft,
+    dismissDraft,
     loadSampleDataset,
     loadImportedDataset,
     loadSavedProject,

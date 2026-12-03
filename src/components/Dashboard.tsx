@@ -2,12 +2,14 @@ import React from 'react';
 import {
   ArrowRight,
   BarChart3,
+  Clock,
   FolderOpen,
   LineChart,
   PieChart,
   PlusSquare,
   Sparkles,
   Upload,
+  X,
 } from 'lucide-react';
 import {
   SAMPLE_DATASETS,
@@ -15,16 +17,19 @@ import {
 } from '../data/sampleDatasets';
 import { ChartType } from '../types/chart';
 import { SavedProject } from '../types/project';
+import { LastWorkingSession } from '../utils/storageManager';
 import { EmptyState } from './EmptyState';
 import { ProjectCard } from './ProjectCard';
 
 interface DashboardProps {
   projects: SavedProject[];
   activeProjectId: string | null;
+  recoverableDraft: LastWorkingSession | null;
   onCreateNew: () => void;
+  onResumeDraft: () => void;
+  onDismissDraft: () => void;
   onOpenCSVImport: () => void;
   onOpenProjectsView: () => void;
-  onOpenStudio: () => void;
   onOpenProject: (project: SavedProject) => void;
   onRenameProject: (project: SavedProject) => void;
   onDeleteProject: (project: SavedProject) => void;
@@ -49,10 +54,12 @@ const CHART_LABEL: Record<ChartType, string> = {
 export const Dashboard: React.FC<DashboardProps> = ({
   projects,
   activeProjectId,
+  recoverableDraft,
   onCreateNew,
+  onResumeDraft,
+  onDismissDraft,
   onOpenCSVImport,
   onOpenProjectsView,
-  onOpenStudio,
   onOpenProject,
   onRenameProject,
   onDeleteProject,
@@ -79,14 +86,47 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <div className="flex flex-wrap items-center gap-3 shrink-0">
           <button
             type="button"
-            onClick={onOpenStudio}
+            onClick={onCreateNew}
             className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors whitespace-nowrap"
           >
-            <span>Open Studio Workspace</span>
+            <span>Create New Chart</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </section>
+
+      {/* Opt-in Draft Resume (shown only to returning users with an unsaved local draft) */}
+      {recoverableDraft && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 truncate">
+              You have an unsaved local draft:{' '}
+              <span className="font-semibold text-slate-900 dark:text-slate-50">
+                {recoverableDraft.projectName}
+              </span>
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onResumeDraft}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors whitespace-nowrap"
+            >
+              Resume Draft
+            </button>
+            <button
+              type="button"
+              onClick={onDismissDraft}
+              aria-label="Discard unsaved draft"
+              title="Discard unsaved draft"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Quick Action Cards */}
       <section aria-labelledby="quick-actions-heading">
